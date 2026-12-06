@@ -5,7 +5,8 @@ async function decodeImage(file, maxSourceImageBytes, messages) {
         throw new Error('Pilih gambar JPG, PNG, atau WebP.');
     }
     if (file.size > maxSourceImageBytes) {
-        throw new Error('Ukuran gambar maksimal 6 MB.');
+        const maxSizeInMegabytes = maxSourceImageBytes / (1024 * 1024);
+        throw new Error(`Ukuran gambar maksimal ${maxSizeInMegabytes} MB.`);
     }
     if (!('createImageBitmap' in window)) {
         throw new Error(messages.unsupported);

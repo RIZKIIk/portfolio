@@ -57,8 +57,9 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     video: { file: document.querySelector('#settings-video-file'), url: document.querySelector('#settings-video-url'), preview: document.querySelector('#settings-video-preview'), type: 'video' }
   };
   const storageBucket = 'portfolio-project-images';
-  const maxSourceImageBytes = 6 * 1024 * 1024;
+  const maxSourceImageBytes = 10 * 1024 * 1024;
   const maxStoredImageBytes = 3 * 1024 * 1024;
+  const maxVideoBytes = 50 * 1024 * 1024;
   let allProjects = [];
   let client;
   let repository;
@@ -196,7 +197,7 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     let contentType;
     if (isVideo) {
       if (file.type !== 'video/mp4') throw new Error('Video latar harus berformat MP4.');
-      if (file.size > 24 * 1024 * 1024) throw new Error('Ukuran video maksimal 24 MB.');
+      if (file.size > maxVideoBytes) throw new Error('Ukuran video maksimal 50 MB.');
       body = file;
       extension = 'mp4';
       contentType = 'video/mp4';
@@ -278,7 +279,7 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!acceptedTypes.includes(file.type) || file.size > maxSourceImageBytes) {
       projectImageFile.value = '';
-      setStatus(imageUploadStatus, acceptedTypes.includes(file.type) ? 'Ukuran gambar maksimal 6 MB.' : 'Pilih gambar JPG, PNG, atau WebP.', true);
+      setStatus(imageUploadStatus, acceptedTypes.includes(file.type) ? 'Ukuran gambar maksimal 10 MB.' : 'Pilih gambar JPG, PNG, atau WebP.', true);
       updatePreview();
       return;
     }

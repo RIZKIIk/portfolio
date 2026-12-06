@@ -6,7 +6,7 @@ Dashboard ini memakai Supabase untuk satu akun admin. Policy database, bukan pem
 
 Jalankan SQL berikut di Supabase SQL Editor. Policy ini menjadikan proyek yang ditayangkan dapat dibaca publik; draf dan operasi tulis hanya dapat diakses email admin. Sesuaikan alamat pada policy agar sama persis dengan `adminEmail` di `portfolio-config.js`.
 
-Jika Supabase sudah pernah disiapkan untuk dashboard proyek, jalankan SQL ini lagi untuk membuat tabel `site_settings` dan memperbarui bucket agar menerima video MP4.
+Jika Supabase sudah pernah disiapkan untuk dashboard proyek, jalankan SQL ini lagi untuk membuat tabel `site_settings` dan memperbarui batas bucket Storage menjadi 50 MB agar mendukung video MP4 hingga 50 MB.
 
 ```sql
 create table if not exists public.projects (
@@ -93,7 +93,7 @@ values (
   'portfolio-project-images',
   'portfolio-project-images',
   true,
-  26214400,
+  52428800,
   array['image/webp', 'video/mp4']
 )
 on conflict (id) do update set
@@ -148,8 +148,8 @@ Setelah login, klik **Import project lama** untuk memasukkan tiga project yang s
 
 Fitur dashboard yang tersedia:
 
-- **Upload thumbnail proyek**: pilih JPG, PNG, atau WebP lalu atur zoom dan posisi crop rasio 16:10 sesuai pratinjau kartu. File sumber maksimal 6 MB dan hasil crop dikonversi ke WebP sebelum diunggah. URL HTTPS tetap tersedia sebagai alternatif.
-- **Konfigurasi website**: panel Identitas Visual mengatur foto profil, gambar latar, dan video latar. Foto profil ikut diperbarui di halaman CV; saat upload, atur zoom dan posisi crop persegi melalui pratinjau. Gambar dikecilkan dan dikonversi ke WebP. Video MP4 maksimal 24 MB. Aset juga dapat memakai URL HTTPS. Pengaturan disimpan pada tabel `site_settings` dari SQL langkah 1.
+- **Upload thumbnail proyek**: pilih JPG, PNG, atau WebP lalu atur zoom dan posisi crop rasio 16:10 sesuai pratinjau kartu. File sumber maksimal 10 MB dan hasil crop dikonversi ke WebP (maksimal 3 MB) sebelum diunggah. URL HTTPS tetap tersedia sebagai alternatif.
+- **Konfigurasi website**: panel Identitas Visual mengatur foto profil, gambar latar, dan video latar. Foto profil ikut diperbarui di halaman CV; saat upload, atur zoom dan posisi crop persegi melalui pratinjau. Sumber gambar maksimal 10 MB, dikecilkan dan dikonversi ke WebP (maksimal 3 MB). Video MP4 maksimal 50 MB. Aset juga dapat memakai URL HTTPS. Pengaturan disimpan pada tabel `site_settings` dari SQL langkah 1.
 
 - **Ubah password**: buka panel di header, masukkan password baru minimal 8 karakter, lalu konfirmasi.
 - **Cari proyek**: cari berdasarkan nama atau teknologi.
