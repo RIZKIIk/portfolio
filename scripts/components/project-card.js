@@ -1,4 +1,4 @@
-import { escapeHtml, safeHttpUrl } from '../core/helpers.js';
+import { escapeHtml, safeHttpUrl, safeHttpsUrl } from '../core/helpers.js';
 
 // Build one project card from escaped content and links restricted to HTTP(S).
 export function createProjectCard(project) {
@@ -9,7 +9,7 @@ export function createProjectCard(project) {
         .join('');
     const demoUrl = safeHttpUrl(project.demo_url);
     const githubUrl = safeHttpUrl(project.github_url);
-    const imageUrl = safeHttpUrl(project.image_url) || 'media/project-previews/portfolio.svg';
+    const imageUrl = safeHttpsUrl(project.image_url) || 'media/project-previews/portfolio.svg';
     const demoLink = demoUrl
         ? `<a href="${escapeHtml(demoUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm">Lihat demo <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`
         : '';

@@ -1,7 +1,10 @@
 import { createSupabaseClient } from '../scripts/services/supabase-client.js';
 import { createAdminRepository } from './scripts/services/admin-repository.js';
-import { optimizeImage, optimizeProfileImage, optimizeProjectThumbnail } from './scripts/services/image-processing.js';
+import { optimizeProjectThumbnail } from './scripts/services/image-processing.js';
+import { validateImageFile } from './scripts/services/file-validation.js';
 import { filterProjects, renderProjectList } from './scripts/features/project-list.js';
+import { initializeSiteSettings } from './scripts/features/site-settings.js';
+import { initializeAdminAuthentication } from './scripts/features/authentication.js';
 
 (() => {
   const config = window.PORTFOLIO_CONFIG || {};
@@ -9,25 +12,14 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
   const hasCredentials = Boolean(config.supabaseUrl && config.supabaseAnonKey && config.adminEmail);
   const setupNotice = document.querySelector('#setup-notice');
   const authView = document.querySelector('#auth-view');
-  const dashboardView = document.querySelector('#dashboard-view');
-  const loginForm = document.querySelector('#login-form');
   const projectForm = document.querySelector('#project-form');
   const projectList = document.querySelector('#project-list');
   const formStatus = document.querySelector('#form-status');
   const authStatus = document.querySelector('#auth-status');
-  const forgotPasswordButton = document.querySelector('#forgot-password-button');
-  const forgotPasswordForm = document.querySelector('#forgot-password-form');
-  const backToLogin = document.querySelector('#back-to-login');
-  const recoveryUpdateForm = document.querySelector('#recovery-update-form');
-  const recoveryStatus = document.querySelector('#recovery-status');
-  const recoveryUpdateStatus = document.querySelector('#recovery-update-status');
   const formTitle = document.querySelector('#form-title');
   const submitLabel = document.querySelector('#submit-label');
   const cancelEdit = document.querySelector('#cancel-edit');
   const importLegacyButton = document.querySelector('#import-legacy-projects');
-  const passwordPanel = document.querySelector('#password-panel');
-  const passwordForm = document.querySelector('#password-form');
-  const passwordStatus = document.querySelector('#password-status');
   const projectSearch = document.querySelector('#project-search');
   const projectFilter = document.querySelector('#project-filter');
   const projectPreview = document.querySelector('#project-preview');
@@ -48,33 +40,14 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     y: document.querySelector('#project-crop-y')
   };
   const projectSubmitButton = projectForm.querySelector('[type="submit"]');
-  const siteSettingsForm = document.querySelector('#site-settings-form');
-  const siteSettingsStatus = document.querySelector('#site-settings-status');
-  const saveSiteSettingsButton = document.querySelector('#save-site-settings');
-  const siteAssetFields = {
-    profile: { file: document.querySelector('#settings-profile-file'), url: document.querySelector('#settings-profile-url'), preview: document.querySelector('#settings-profile-preview'), cropTools: document.querySelector('#profile-crop-tools'), zoom: document.querySelector('#settings-profile-zoom'), x: document.querySelector('#settings-profile-x'), y: document.querySelector('#settings-profile-y'), type: 'image', crop: true },
-    background: { file: document.querySelector('#settings-background-file'), url: document.querySelector('#settings-background-url'), preview: document.querySelector('#settings-background-preview'), type: 'image' },
-    video: { file: document.querySelector('#settings-video-file'), url: document.querySelector('#settings-video-url'), preview: document.querySelector('#settings-video-preview'), type: 'video' }
-  };
   const storageBucket = 'portfolio-project-images';
   const maxSourceImageBytes = 10 * 1024 * 1024;
   const maxStoredImageBytes = 3 * 1024 * 1024;
   const maxVideoBytes = 50 * 1024 * 1024;
   let allProjects = [];
-  let client;
   let repository;
+  let siteSettingsController;
   let previewObjectUrl = '';
-  const sitePreviewUrls = {};
-
-  document.querySelectorAll('.password-toggle').forEach((toggle) => {
-    toggle.addEventListener('click', () => {
-      const input = document.getElementById(toggle.dataset.passwordTarget);
-      const visible = input.type === 'text';
-      input.type = visible ? 'password' : 'text';
-      toggle.setAttribute('aria-label', visible ? 'Tampilkan password' : 'Sembunyikan password');
-      toggle.querySelector('span').textContent = visible ? '◉' : '◌';
-    });
-  });
 
   const legacyProjects = [
     { title: 'Movie Database App', description: 'Website katalog film modern dengan pencarian, filter, detail film, dan tema gelap/terang.', image_url: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=500&q=80', tech_stack: ['React', 'TypeScript', 'Vite', 'TMDB'], demo_url: 'https://movie-rizz.vercel.app', github_url: null, published: true },
@@ -99,7 +72,7 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     published: document.querySelector('#project-published').checked
   });
 
-  const normalizeHttpUrl = (value) => {
+  const normalizeHttpsUrl = (value) => {
     try {
       const url = new URL(String(value).trim());
       if (url.protocol !== 'https:' || url.username || url.password) return '';
@@ -152,92 +125,23 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     return { path, url: repository.getAssetUrl(path) };
   };
 
-  const updateSiteAssetPreview = (field, value = '') => {
-    const preview = siteAssetFields[field];
-    const source = value || (field === 'profile' ? '../media/me.jpg' : field === 'background' ? '../media/foto.jpg' : '../media/video.mp4');
-    if (preview.type === 'video') {
-      preview.preview.src = source;
-      preview.preview.load();
-    } else {
-      preview.preview.src = source;
-      if (field === 'profile') updateProfileCropPreview();
-    }
-  };
-
-  const updateProfileCropPreview = () => {
-    const profile = siteAssetFields.profile;
-    const hasFile = Boolean(profile.file.files?.length);
-    profile.cropTools.hidden = !hasFile;
-    profile.preview.style.transform = hasFile ? `scale(${profile.zoom.value})` : '';
-    profile.preview.style.objectPosition = hasFile ? `${profile.x.value}% ${profile.y.value}%` : 'center';
-  };
-
-  const loadSiteSettings = async () => {
-    const { data, error } = await repository.getSiteSettings();
-    if (error) {
-      setStatus(siteSettingsStatus, 'Pengaturan belum dapat dimuat. Jalankan SQL site_settings dari admin/README.md.', true);
-      return;
-    }
-    const values = {
-      profile: data?.profile_image_url || '',
-      background: data?.background_image_url || '',
-      video: data?.background_video_url || ''
-    };
-    Object.entries(values).forEach(([key, value]) => {
-      siteAssetFields[key].url.value = value;
-      updateSiteAssetPreview(key, value);
-    });
-    setStatus(siteSettingsStatus, data ? 'Pengaturan website dimuat.' : 'Belum ada pengaturan tersimpan; aset bawaan sedang digunakan.');
-  };
-
-  const uploadSiteAsset = async (file, field) => {
-    const isVideo = field.type === 'video';
-    let body;
-    let extension;
-    let contentType;
-    if (isVideo) {
-      if (file.type !== 'video/mp4') throw new Error('Video latar harus berformat MP4.');
-      if (file.size > maxVideoBytes) throw new Error('Ukuran video maksimal 50 MB.');
-      body = file;
-      extension = 'mp4';
-      contentType = 'video/mp4';
-    } else {
-      body = field.crop
-        ? await optimizeProfileImage(file, {
-          zoom: field.zoom.value,
-          x: field.x.value,
-          y: field.y.value
-        }, maxSourceImageBytes, maxStoredImageBytes)
-        : await optimizeImage(file, maxSourceImageBytes, maxStoredImageBytes);
-      extension = 'webp';
-      contentType = 'image/webp';
-    }
-    const path = createStoragePath('settings', extension);
-    const { error } = await repository.uploadAsset(path, body, {
-      cacheControl: '3600', contentType, upsert: false
-    });
-    if (error) throw error;
-    return repository.getAssetUrl(path);
-  };
-
-  const managedStoragePath = (imageUrl) => {
+  const removeManagedAsset = async (assetUrl) => {
     try {
-      const url = new URL(imageUrl);
-      const supabaseOrigin = new URL(config.supabaseUrl).origin;
-      const prefix = `/storage/v1/object/public/${storageBucket}/`;
-      if (url.origin !== supabaseOrigin || !url.pathname.startsWith(prefix)) return '';
-      const path = decodeURIComponent(url.pathname.slice(prefix.length));
-      return /^(?:projects\/(?:[0-9a-f-]{36}|[0-9a-f]{32})\.webp|settings\/(?:[0-9a-f-]{36}|[0-9a-f]{32})\.(?:webp|mp4))$/i.test(path) ? path : '';
+      const { error } = await repository.removeManagedAsset(assetUrl);
+      if (error) console.warn('Aset lama tidak dapat dihapus dari Storage.');
     } catch {
-      return '';
+      console.warn('Aset lama tidak dapat dihapus dari Storage.');
     }
   };
 
-  const removeManagedImage = async (imageUrl) => {
-    const path = managedStoragePath(imageUrl);
-    if (!path) return;
-    const { error } = await repository.removeAssets([path]);
-    if (error) console.warn('Gambar lama tidak dapat dihapus dari Storage.');
+  const removeUploadedAssets = async (paths) => {
+    if (!paths.length) return;
+    try {
+      const { error } = await repository.removeAssets(paths);
+      if (error) console.warn('Aset baru yang gagal disimpan tidak dapat dibersihkan.');
+    } catch {
+      console.warn('Aset baru yang gagal disimpan tidak dapat dibersihkan.');
+    }
   };
 
   const resetForm = () => {
@@ -276,10 +180,11 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
       updatePreview();
       return;
     }
-    const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!acceptedTypes.includes(file.type) || file.size > maxSourceImageBytes) {
+    try {
+      validateImageFile(file, maxSourceImageBytes);
+    } catch (error) {
       projectImageFile.value = '';
-      setStatus(imageUploadStatus, acceptedTypes.includes(file.type) ? 'Ukuran gambar maksimal 10 MB.' : 'Pilih gambar JPG, PNG, atau WebP.', true);
+      setStatus(imageUploadStatus, error.message, true);
       updatePreview();
       return;
     }
@@ -292,7 +197,7 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
 
   const updatePreview = () => {
     const project = fields();
-    const imageUrl = previewObjectUrl || normalizeHttpUrl(project.image_url);
+    const imageUrl = previewObjectUrl || normalizeHttpsUrl(project.image_url);
     previewStatus.textContent = project.published ? 'Akan ditayangkan' : 'Draft';
     previewTitle.textContent = project.title || 'Nama proyek Anda';
     previewDescription.textContent = project.description || 'Isi form untuk melihat preview project.';
@@ -309,8 +214,8 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
       return chip;
     }));
     previewLinks.replaceChildren(...[
-      project.demo_url && normalizeHttpUrl(project.demo_url) ? 'Demo tersedia' : '',
-      project.github_url && normalizeHttpUrl(project.github_url) ? 'GitHub tersedia' : ''
+      project.demo_url && normalizeHttpsUrl(project.demo_url) ? 'Demo tersedia' : '',
+      project.github_url && normalizeHttpsUrl(project.github_url) ? 'GitHub tersedia' : ''
     ].filter(Boolean).map((label) => {
       const linkHint = document.createElement('span');
       linkHint.textContent = label;
@@ -323,13 +228,17 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
   };
 
   const loadProjects = async () => {
-    const { data, error } = await repository.listProjects();
-    if (error) {
-      setStatus(formStatus, error.message, true);
-      return;
+    try {
+      const { data, error } = await repository.listProjects();
+      if (error) {
+        setStatus(formStatus, error.message, true);
+        return;
+      }
+      allProjects = Array.isArray(data) ? data : [];
+      renderProjectList(projectList, filteredProjects(), normalizeHttpsUrl);
+    } catch {
+      setStatus(formStatus, 'Daftar proyek belum dapat dimuat. Periksa koneksi lalu coba lagi.', true);
     }
-    allProjects = data || [];
-    renderProjectList(projectList, filteredProjects(), normalizeHttpUrl);
   };
 
   const importLegacyProjects = async () => {
@@ -360,31 +269,6 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     }
   };
 
-  const showDashboard = () => {
-    authView.hidden = true;
-    dashboardView.hidden = false;
-    loadProjects();
-    loadSiteSettings();
-  };
-
-  const showLogin = () => {
-    loginForm.hidden = false;
-    forgotPasswordForm.hidden = true;
-    recoveryUpdateForm.hidden = true;
-    setStatus(authStatus, '');
-    setStatus(recoveryStatus, '');
-    setStatus(recoveryUpdateStatus, '');
-  };
-
-  const showRecoveryUpdate = () => {
-    authView.hidden = false;
-    dashboardView.hidden = true;
-    loginForm.hidden = true;
-    forgotPasswordForm.hidden = true;
-    recoveryUpdateForm.hidden = false;
-    document.querySelector('#recovery-password').focus();
-  };
-
   if (!hasCredentials) {
     setupNotice.hidden = false;
   } else {
@@ -394,9 +278,31 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
         setStatus(authStatus, 'Layanan autentikasi belum termuat. Periksa koneksi lalu muat ulang halaman.', true);
         return;
       }
-      client = supabaseClient;
-      repository = createAdminRepository(client, storageBucket);
-      initializeAuthenticatedDashboard();
+      repository = createAdminRepository(supabaseClient, storageBucket, config.supabaseUrl);
+      siteSettingsController = initializeSiteSettings({
+        repository,
+        createStoragePath,
+        normalizeHttpsUrl,
+        maxSourceImageBytes,
+        maxStoredImageBytes,
+        maxVideoBytes
+      });
+      initializeProjectManagement();
+      initializeAdminAuthentication({
+        client: supabaseClient,
+        adminEmail,
+        config,
+        onAuthenticated: () => {
+          loadProjects();
+          siteSettingsController.load();
+        },
+        onSignedOut: () => {
+          allProjects = [];
+          projectList.replaceChildren();
+          resetForm();
+          setStatus(formStatus, '');
+        }
+      });
     }).catch((error) => {
       authView.hidden = false;
       setStatus(authStatus, 'Layanan autentikasi belum termuat. Periksa koneksi lalu muat ulang halaman.', true);
@@ -404,129 +310,14 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     });
   }
 
-  function initializeAuthenticatedDashboard() {
-    client.auth.getSession().then(async ({ data, error }) => {
-      if (error) {
-        authView.hidden = false;
-        setStatus(authStatus, 'Sesi belum dapat diperiksa. Muat ulang halaman lalu coba lagi.', true);
-        return;
-      }
-      const sessionEmail = data.session?.user?.email?.trim().toLowerCase();
-      if (data.session && sessionEmail === adminEmail) {
-        showDashboard();
-      } else {
-        if (data.session) await client.auth.signOut();
-        authView.hidden = false;
-      }
-    }).catch(() => {
-      authView.hidden = false;
-      setStatus(authStatus, 'Koneksi autentikasi belum tersedia. Periksa koneksi lalu coba lagi.', true);
-    });
-
-    client.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') showRecoveryUpdate();
-    });
-
-    loginForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const email = document.querySelector('#login-email').value.trim().toLowerCase();
-      if (email !== adminEmail) {
-        setStatus(authStatus, 'Email ini bukan email admin yang terdaftar.', true);
-        return;
-      }
-      const submitButton = loginForm.querySelector('[type="submit"]');
-      submitButton.disabled = true;
-      submitButton.textContent = 'Memeriksa…';
-      try {
-        const { data, error } = await client.auth.signInWithPassword({ email, password: document.querySelector('#login-password').value });
-        if (error) setStatus(authStatus, error.message, true);
-        else if (data.user?.email?.trim().toLowerCase() === adminEmail) showDashboard();
-        else {
-          await client.auth.signOut();
-          setStatus(authStatus, 'Akun ini tidak memiliki akses admin.', true);
-        }
-      } catch {
-        setStatus(authStatus, 'Login belum berhasil. Periksa koneksi lalu coba lagi.', true);
-      } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = 'Masuk';
-      }
-    });
-
-    forgotPasswordButton.addEventListener('click', () => {
-      loginForm.hidden = true;
-      forgotPasswordForm.hidden = false;
-      document.querySelector('#recovery-email').value = document.querySelector('#login-email').value;
-      document.querySelector('#recovery-email').focus();
-    });
-
-    backToLogin.addEventListener('click', showLogin);
-
-    forgotPasswordForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const email = document.querySelector('#recovery-email').value.trim();
-      if (email.toLowerCase() !== adminEmail) {
-        setStatus(recoveryStatus, 'Email ini bukan email admin yang terdaftar.', true);
-        return;
-      }
-      const localRedirect = window.location.protocol === 'file:'
-        ? ''
-        : `${window.location.origin}${window.location.pathname}`;
-      const redirectTo = config.authRedirectUrl || localRedirect;
-      if (!redirectTo) {
-        setStatus(recoveryStatus, 'URL recovery belum dikonfigurasi.', true);
-        return;
-      }
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
-      if (error) setStatus(recoveryStatus, error.message, true);
-      else setStatus(recoveryStatus, 'Link reset sudah dikirim. Cek inbox atau folder spam email Anda.');
-    });
-
-    recoveryUpdateForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const password = document.querySelector('#recovery-password').value;
-      const confirmation = document.querySelector('#recovery-confirm-password').value;
-      if (password !== confirmation) {
-        setStatus(recoveryUpdateStatus, 'Konfirmasi password tidak sama.', true);
-        return;
-      }
-      const { error } = await client.auth.updateUser({ password });
-      if (error) {
-        setStatus(recoveryUpdateStatus, error.message, true);
-        return;
-      }
-      await client.auth.signOut();
-      setStatus(recoveryUpdateStatus, 'Password berhasil diubah. Silakan masuk kembali.');
-      setTimeout(showLogin, 1800);
-    });
-
-    document.querySelector('#logout-button').addEventListener('click', async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      try {
-        const { error } = await client.auth.signOut();
-        if (error) {
-          setStatus(formStatus, 'Keluar belum berhasil. Coba lagi.', true);
-          return;
-        }
-        dashboardView.hidden = true;
-        loginForm.reset();
-        resetForm();
-        authView.hidden = false;
-      } catch {
-        setStatus(formStatus, 'Koneksi terputus. Keluar belum berhasil.', true);
-      } finally {
-        button.disabled = false;
-      }
-    });
-
+  function initializeProjectManagement() {
     projectForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const project = fields();
       const selectedFile = projectImageFile.files?.[0];
-      const imageUrl = normalizeHttpUrl(project.image_url);
-      const demoUrl = project.demo_url ? normalizeHttpUrl(project.demo_url) : '';
-      const githubUrl = project.github_url ? normalizeHttpUrl(project.github_url) : '';
+      const imageUrl = normalizeHttpsUrl(project.image_url);
+      const demoUrl = project.demo_url ? normalizeHttpsUrl(project.demo_url) : '';
+      const githubUrl = project.github_url ? normalizeHttpsUrl(project.github_url) : '';
       if (!selectedFile && !imageUrl) {
         setStatus(formStatus, 'Pilih gambar dari perangkat atau isi URL gambar HTTPS.', true);
         return;
@@ -573,18 +364,18 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
         };
         const { error } = await repository.saveProject(payload, project.id);
         if (error) {
-          if (uploadedImage) await repository.removeAssets([uploadedImage.path]);
+          if (uploadedImage) await removeUploadedAssets([uploadedImage.path]);
           setStatus(formStatus, error.message, true);
           return;
         }
         databaseSaved = true;
-        if (previousImageUrl && project.image_url !== previousImageUrl) await removeManagedImage(previousImageUrl);
+        if (previousImageUrl && project.image_url !== previousImageUrl) await removeManagedAsset(previousImageUrl);
         const successMessage = project.id ? 'Proyek berhasil diperbarui.' : 'Proyek berhasil ditambahkan.';
         resetForm();
         setStatus(formStatus, successMessage);
         await loadProjects();
       } catch (error) {
-        if (uploadedImage && !databaseSaved) await repository.removeAssets([uploadedImage.path]);
+        if (uploadedImage && !databaseSaved) await removeUploadedAssets([uploadedImage.path]);
         const message = error?.message || 'Periksa koneksi dan konfigurasi upload gambar di admin/README.md.';
         setStatus(formStatus, message, true);
       } finally {
@@ -595,116 +386,41 @@ import { filterProjects, renderProjectList } from './scripts/features/project-li
     });
 
     projectList.addEventListener('click', async (event) => {
-      const action = event.target.closest('button[data-edit], button[data-delete]');
+      const target = event.target instanceof Element ? event.target : null;
+      const action = target?.closest('button[data-edit], button[data-delete]');
       if (!action || !projectList.contains(action)) return;
       const editId = action.dataset.edit;
       const deleteId = action.dataset.delete;
-      if (editId) {
-        const { data, error } = await repository.findProjectById(editId);
-        if (error) setStatus(formStatus, error.message, true);
-        else if (data) fillForm(data);
-      }
-      if (deleteId && window.confirm('Hapus proyek ini?')) {
-        const { error } = await repository.deleteProject(deleteId);
-        if (error) setStatus(formStatus, error.message, true);
-        else {
-          const deletedProject = allProjects.find((project) => String(project.id) === String(deleteId));
-          if (deletedProject?.image_url) await removeManagedImage(deletedProject.image_url);
-          await loadProjects();
+      try {
+        if (editId) {
+          const { data, error } = await repository.findProjectById(editId);
+          if (error) setStatus(formStatus, error.message, true);
+          else if (data) fillForm(data);
         }
+        if (deleteId && window.confirm('Hapus proyek ini?')) {
+          const { error } = await repository.deleteProject(deleteId);
+          if (error) setStatus(formStatus, error.message, true);
+          else {
+            const deletedProject = allProjects.find((project) => String(project.id) === String(deleteId));
+            if (deletedProject?.image_url) await removeManagedAsset(deletedProject.image_url);
+            await loadProjects();
+          }
+        }
+      } catch {
+        setStatus(formStatus, 'Operasi proyek belum berhasil. Periksa koneksi lalu coba lagi.', true);
       }
     });
 
     document.querySelector('#refresh-projects').addEventListener('click', loadProjects);
     importLegacyButton.addEventListener('click', importLegacyProjects);
     cancelEdit.addEventListener('click', resetForm);
-    document.querySelector('#change-password-button').addEventListener('click', () => { passwordPanel.hidden = false; document.querySelector('#new-password').focus(); });
-    document.querySelector('#cancel-password').addEventListener('click', () => { passwordPanel.hidden = true; passwordForm.reset(); setStatus(passwordStatus, ''); });
-    passwordForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const password = document.querySelector('#new-password').value;
-      const confirmation = document.querySelector('#confirm-password').value;
-      if (password !== confirmation) { setStatus(passwordStatus, 'Konfirmasi password tidak sama.', true); return; }
-      const { error } = await client.auth.updateUser({ password });
-      if (error) { setStatus(passwordStatus, error.message, true); return; }
-      passwordForm.reset();
-      setStatus(passwordStatus, 'Password berhasil diubah.');
-    });
     projectSearch.addEventListener('input', () => {
-      renderProjectList(projectList, filteredProjects(), normalizeHttpUrl);
+      renderProjectList(projectList, filteredProjects(), normalizeHttpsUrl);
     });
     projectFilter.addEventListener('change', () => {
-      renderProjectList(projectList, filteredProjects(), normalizeHttpUrl);
+      renderProjectList(projectList, filteredProjects(), normalizeHttpsUrl);
     });
-    Object.entries(siteAssetFields).forEach(([key, field]) => {
-      field.file.addEventListener('change', () => {
-        const file = field.file.files?.[0];
-        if (sitePreviewUrls[key]) URL.revokeObjectURL(sitePreviewUrls[key]);
-        sitePreviewUrls[key] = file ? URL.createObjectURL(file) : '';
-        if (file) field.url.value = '';
-        updateSiteAssetPreview(key, sitePreviewUrls[key] || field.url.value);
-      });
-      field.url.addEventListener('input', () => {
-        if (!field.file.files?.length && !field.url.value.trim()) updateSiteAssetPreview(key);
-      });
-      field.url.addEventListener('change', () => {
-        if (!field.file.files?.length) updateSiteAssetPreview(key, field.url.value.trim());
-      });
-    });
-    ['zoom', 'x', 'y'].forEach((control) => siteAssetFields.profile[control].addEventListener('input', updateProfileCropPreview));
     ['zoom', 'x', 'y'].forEach((control) => projectCrop[control].addEventListener('input', updatePreview));
-    siteSettingsForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      saveSiteSettingsButton.disabled = true;
-      saveSiteSettingsButton.textContent = 'Mengunggah dan menyimpan…';
-      try {
-        const previousValues = Object.fromEntries(Object.entries(siteAssetFields).map(([key, field]) => [key, field.url.value.trim()]));
-        const values = {};
-        for (const [key, field] of Object.entries(siteAssetFields)) {
-          const file = field.file.files?.[0];
-          const url = field.url.value.trim();
-          if (file) values[key] = await uploadSiteAsset(file, field);
-          else if (url) {
-            const validUrl = normalizeHttpUrl(url);
-            if (!validUrl) throw new Error('Semua URL aset harus menggunakan HTTPS tanpa kredensial.');
-            if (field.type === 'video' && !/\.mp4(?:$|[?#])/i.test(new URL(validUrl).pathname + new URL(validUrl).search)) {
-              throw new Error('URL video latar harus mengarah ke file MP4.');
-            }
-            values[key] = validUrl;
-          } else values[key] = null;
-        }
-        const { error } = await repository.saveSiteSettings({
-          id: 'main',
-          profile_image_url: values.profile,
-          background_image_url: values.background,
-          background_video_url: values.video,
-          updated_at: new Date().toISOString()
-        });
-        if (error) throw error;
-        for (const key of Object.keys(siteAssetFields)) {
-          if (previousValues[key] && previousValues[key] !== values[key]) await removeManagedImage(previousValues[key]);
-        }
-        Object.entries(siteAssetFields).forEach(([key, field]) => {
-          field.url.value = values[key] || '';
-          field.file.value = '';
-          if (sitePreviewUrls[key]) URL.revokeObjectURL(sitePreviewUrls[key]);
-          sitePreviewUrls[key] = '';
-          if (key === 'profile') {
-            field.zoom.value = '1';
-            field.x.value = '50';
-            field.y.value = '50';
-          }
-          updateSiteAssetPreview(key, values[key]);
-        });
-        setStatus(siteSettingsStatus, 'Konfigurasi tersimpan. Perubahan tampil di website saat dimuat ulang.');
-      } catch (error) {
-        const message = error?.message || 'Konfigurasi gagal disimpan. Periksa koneksi, Storage, dan SQL site_settings.';
-        setStatus(siteSettingsStatus, message, true);
-      } finally {
-        saveSiteSettingsButton.disabled = false;
-        saveSiteSettingsButton.textContent = 'Simpan konfigurasi';
-      }
-    });
     ['project-title', 'project-description', 'project-image', 'project-tech', 'project-demo', 'project-github', 'project-published'].forEach((id) => document.querySelector(`#${id}`).addEventListener('input', updatePreview));
     previewMedia.addEventListener('error', () => {
       previewMedia.hidden = true;

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Pratinjau katalog film</title>
+  <desc id="desc">Tampilan gelap dengan daftar film dan panel pencarian.</desc>
+  <defs>
+    <linearGradient id="backdrop" x2="1" y2="1"><stop stop-color="#0b1730"/><stop offset="1" stop-color="#172c50"/></linearGradient>
+    <linearGradient id="poster" x2="0" y2="1"><stop stop-color="#f97316"/><stop offset="1" stop-color="#7c2d12"/></linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#backdrop)"/>
+  <rect x="32" y="30" width="736" height="440" rx="22" fill="#0b1220" stroke="#ffffff" stroke-opacity=".12"/>
+  <circle cx="57" cy="56" r="6" fill="#fb7185"/><circle cx="78" cy="56" r="6" fill="#fbbf24"/><circle cx="99" cy="56" r="6" fill="#34d399"/>
+  <text x="58" y="112" fill="#f8fafc" font-family="Arial,sans-serif" font-size="27" font-weight="700">CINEMA</text>
+  <text x="58" y="143" fill="#9fb0c5" font-family="Arial,sans-serif" font-size="13">TEMUKAN FILM FAVORITMU</text>
+  <rect x="468" y="91" width="270" height="38" rx="19" fill="#18243a" stroke="#ffffff" stroke-opacity=".12"/>
+  <circle cx="490" cy="110" r="6" fill="none" stroke="#9fb0c5" stroke-width="2"/><path d="m494 114 5 5" stroke="#9fb0c5" stroke-width="2"/>
+  <text x="508" y="115" fill="#9fb0c5" font-family="Arial,sans-serif" font-size="13">Cari film…</text>
+  <text x="58" y="190" fill="#f8fafc" font-family="Arial,sans-serif" font-size="20" font-weight="700">Pilihan populer</text>
+  <g transform="translate(58 211)">
+    <rect width="150" height="183" rx="12" fill="url(#poster)"/><circle cx="76" cy="72" r="38" fill="#fed7aa" fill-opacity=".78"/><path d="M30 148 76 91l45 57" fill="#431407" fill-opacity=".8"/><text x="16" y="169" fill="#fff7ed" font-family="Arial,sans-serif" font-size="12" font-weight="700">THE LAST STAR</text>
+    <rect x="170" width="150" height="183" rx="12" fill="#164e63"/><circle cx="246" cy="71" r="42" fill="#67e8f9" fill-opacity=".8"/><path d="M188 142q58-74 115 0v28H188Z" fill="#083344"/><text x="185" y="169" fill="#ecfeff" font-family="Arial,sans-serif" font-size="12" font-weight="700">DEEP BLUE</text>
+    <rect x="340" width="150" height="183" rx="12" fill="#4338ca"/><path d="M370 98 415 25l45 73-45 55Z" fill="#c4b5fd"/><circle cx="415" cy="91" r="18" fill="#fef3c7"/><text x="356" y="169" fill="#eef2ff" font-family="Arial,sans-serif" font-size="12" font-weight="700">NIGHT RUN</text>
+    <rect x="510" width="150" height="183" rx="12" fill="#365314"/><circle cx="585" cy="73" r="41" fill="#bef264" fill-opacity=".8"/><path d="M527 147q58-67 116 0v23H527Z" fill="#1a2e05"/><text x="526" y="169" fill="#f7fee7" font-family="Arial,sans-serif" font-size="12" font-weight="700">WILD WORLD</text>
+  </g>
+</svg>

@@ -15,13 +15,23 @@ setup; do not use a production administrator account for destructive testing.
 
 ## Validate changes
 
-Run JavaScript syntax checks and inspect the complete diff:
+Run the built-in tests (Node.js 22+) and JavaScript syntax checks, then inspect
+the complete diff:
 
 ```sh
+node --experimental-default-type=module --test tests/*.test.mjs
 find . -type f -name '*.js' -not -path './.git/*' -print0 |
   xargs -0 -n1 node --check
 git diff --check
 ```
+
+The tests cover shared escaping and URL helpers, project filtering, upload
+metadata checks, managed Storage deletion boundaries, JSON-LD, duplicate HTML
+IDs, imports, and local resource references. They do not connect to Supabase or
+replace browser, print, accessibility, or responsive checks.
+
+See [`QA-REPORT.md`](./QA-REPORT.md) for the latest verification scope and
+known limitations.
 
 When moving or adding modules, verify every relative import and HTML resource
 path. For page changes, check responsive layout at 1440, 900, 768, 390, and

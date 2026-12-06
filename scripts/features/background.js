@@ -1,4 +1,4 @@
-import { readStorage, safeHttpUrl, writeStorage } from '../core/helpers.js';
+import { readStorage, safeHttpsUrl, writeStorage } from '../core/helpers.js';
 
 // Owns image/video selection, lazy video loading, and the related accessible controls.
 export function initializeBackgroundControls() {
@@ -11,14 +11,33 @@ export function initializeBackgroundControls() {
     const image = container?.querySelector('.background-image');
     const videoSource = video?.querySelector('source[data-src]');
     let customVideoUrl = '';
+    let videoFailed = false;
+
+    const hasVideoSource = () => Boolean(video && (customVideoUrl || videoSource?.dataset.src));
+
+    const updateBackgroundButton = () => {
+        if (!backgroundButton) return;
+        const isImageMode = container?.classList.contains('image-mode') ?? true;
+        const canUseVideo = hasVideoSource() && !videoFailed;
+        backgroundButton.disabled = isImageMode && !canUseVideo;
+        backgroundButton.setAttribute(
+            'aria-label',
+            canUseVideo
+                ? (isImageMode ? 'Gunakan video latar' : 'Gunakan gambar latar')
+                : 'Video latar belum tersedia'
+        );
+        backgroundButton.title = canUseVideo ? '' : 'Video latar belum tersedia';
+    };
 
     const setVideoSource = () => {
-        if (!video) return;
+        if (!video) return false;
         const sourceUrl = customVideoUrl || videoSource?.dataset.src;
-        if (!sourceUrl || video.getAttribute('src') === sourceUrl) return;
-
-        video.src = sourceUrl;
-        video.load();
+        if (!sourceUrl) return false;
+        if (video.getAttribute('src') !== sourceUrl) {
+            video.src = sourceUrl;
+            video.load();
+        }
+        return true;
     };
 
     const updateMuteControl = (isVideo) => {
@@ -31,16 +50,13 @@ export function initializeBackgroundControls() {
     };
 
     const setBackground = (useImage, persist = true) => {
-        container?.classList.toggle('image-mode', useImage);
-        backgroundIcon?.classList.toggle('fa-image', !useImage);
-        backgroundIcon?.classList.toggle('fa-video', useImage);
-
-        if (backgroundButton) {
-            backgroundButton.setAttribute('aria-label', useImage ? 'Gunakan video latar' : 'Gunakan gambar latar');
-        }
+        const showImage = useImage || !hasVideoSource() || videoFailed;
+        container?.classList.toggle('image-mode', showImage);
+        backgroundIcon?.classList.toggle('fa-image', !showImage);
+        backgroundIcon?.classList.toggle('fa-video', showImage);
 
         if (video) {
-            if (useImage) {
+            if (showImage) {
                 video.muted = true;
                 video.pause();
             } else {
@@ -49,8 +65,9 @@ export function initializeBackgroundControls() {
             }
         }
 
-        updateMuteControl(!useImage);
-        if (persist) writeStorage('portfolio-background', useImage ? 'image' : 'video');
+        updateMuteControl(!showImage);
+        updateBackgroundButton();
+        if (persist) writeStorage('portfolio-background', showImage ? 'image' : 'video');
     };
 
     backgroundButton?.addEventListener('click', () => {
@@ -58,10 +75,8 @@ export function initializeBackgroundControls() {
     });
 
     video?.addEventListener('error', () => {
+        videoFailed = true;
         setBackground(true);
-        if (backgroundButton) {
-            backgroundButton.setAttribute('aria-label', 'Video tidak tersedia; menggunakan gambar latar');
-        }
     });
 
     muteButton?.addEventListener('click', () => {
@@ -75,20 +90,22 @@ export function initializeBackgroundControls() {
     setBackground(readStorage('portfolio-background') !== 'video', false);
 
     return ({ imageUrl, videoUrl }) => {
-        if (image && imageUrl) {
-            image.src = imageUrl;
+        const safeImageUrl = safeHttpsUrl(imageUrl);
+        if (image && safeImageUrl) {
+            image.src = safeImageUrl;
             image.addEventListener('error', () => {
                 image.src = 'media/foto.jpg';
             }, { once: true });
         }
 
-        if (video) video.poster = imageUrl || 'media/foto.jpg';
-        customVideoUrl = safeHttpUrl(videoUrl);
+        if (video) video.poster = safeImageUrl || 'media/foto.jpg';
+        customVideoUrl = safeHttpsUrl(videoUrl);
+        videoFailed = false;
+        updateBackgroundButton();
 
-        // Do not fetch a remote video unless the visitor has selected video mode.
-        if (customVideoUrl && !container?.classList.contains('image-mode')) {
-            setVideoSource();
-            video?.play().catch(() => {});
+        // A saved video preference takes effect only after a configured video is available.
+        if (customVideoUrl && readStorage('portfolio-background') === 'video') {
+            setBackground(false, false);
         }
     };
 }

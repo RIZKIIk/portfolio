@@ -14,11 +14,15 @@ separate pages served from the same origin.
 - `scripts/features/`: public-page interactions, each initialized by the
   portfolio entry point.
 - `scripts/services/`: Supabase client creation and public read-only queries.
-- `admin/scripts/services/`: admin-only query and Storage operations, plus
-  image decoding, cropping, and WebP optimization.
+- `admin/scripts/services/`: admin-only query and Storage operations, managed
+  asset cleanup, file validation, image decoding, cropping, and WebP
+  optimization.
+- `admin/scripts/features/`: authentication, site asset management, and safe
+  project-list rendering.
 - `admin/`: dashboard markup, styles, and its module entry point.
 - `cv/`: CV markup, styles, and page-specific behavior.
-- `media/`: local image, video, and project illustration assets.
+- `media/`: local profile/background/share images, favicon, and project
+  illustration assets. Background video is provided remotely when configured.
 - `docs/`: architecture, file ownership, and development guidance.
 
 ## Page initialization
@@ -42,19 +46,25 @@ the fallback.
 ### Admin
 
 `admin/index.html` loads configuration and `admin/admin.js` as an ES module.
-The module obtains a Supabase client using the shared client service and creates
-an admin repository after configuration is available. `admin/scripts/services/
-admin-repository.js` owns database and Storage queries. Image processing lives
-in `image-processing.js`; the admin entry point retains dashboard rendering,
-form coordination, and authentication flow.
+The entry point obtains a Supabase client and repository, then connects project
+management, authentication, and site-settings features. Authentication state
+and recovery live in `admin/scripts/features/authentication.js`; media previews,
+upload flow, and settings persistence live in `site-settings.js`. Project form
+and dashboard coordination remain in `admin.js`. Database queries, Storage
+operations, and managed asset path checks live in
+`admin/scripts/services/admin-repository.js`.
 
 ## Data flow
 
 The public portfolio and CV read published records through
 `scripts/services/portfolio-repository.js`. The admin dashboard uses
 `admin/scripts/services/admin-repository.js` for project CRUD, site settings,
-and Storage. Admin forms validate values and prepare image assets before
-calling the repository. UI components do not issue Supabase queries directly.
+and Storage. Admin features validate values and prepare image assets before
+calling the repository. Failed settings saves clean up newly uploaded assets;
+old assets are removed only after a successful settings update and only when
+their URL belongs to the managed bucket and path format and no project or site
+setting still references the asset. UI components do not issue Supabase queries
+directly.
 
 Local project markup and media are intentional fallbacks, not competing
 database sources. The admin's one-time import action can copy the legacy

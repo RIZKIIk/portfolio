@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Pratinjau website portofolio</title>
+  <desc id="desc">Jendela browser dengan halaman portofolio RizzDev.</desc>
+  <defs><linearGradient id="backdrop" x2="1" y2="1"><stop stop-color="#0b1722"/><stop offset="1" stop-color="#19354a"/></linearGradient></defs>
+  <rect width="800" height="500" fill="url(#backdrop)"/>
+  <rect x="31" y="30" width="738" height="440" rx="22" fill="#0a1119" stroke="#ffffff" stroke-opacity=".14"/>
+  <path d="M53 30h694a22 22 0 0 1 22 22v36H31V52a22 22 0 0 1 22-22Z" fill="#162535"/>
+  <circle cx="57" cy="57" r="6" fill="#fb7185"/><circle cx="78" cy="57" r="6" fill="#fbbf24"/><circle cx="99" cy="57" r="6" fill="#34d399"/>
+  <rect x="253" y="44" width="294" height="26" rx="13" fill="#0d1722"/><text x="332" y="62" fill="#9fb0c5" font-family="Arial,sans-serif" font-size="12">rizz-portfolio.vercel.app</text>
+  <text x="69" y="145" fill="#8ee3c1" font-family="Arial,sans-serif" font-size="16" font-weight="700">RizzDev</text>
+  <text x="69" y="222" fill="#f4f8f7" font-family="Arial,sans-serif" font-size="43" font-weight="700">Hai, saya Rizki.</text>
+  <text x="69" y="263" fill="#c1cece" font-family="Arial,sans-serif" font-size="20">Programmer &amp; technology enthusiast</text>
+  <rect x="69" y="302" width="124" height="40" rx="20" fill="#48c99a"/><text x="93" y="327" fill="#07111a" font-family="Arial,sans-serif" font-size="13" font-weight="700">Lihat proyek</text>
+  <rect x="217" y="302" width="116" height="40" rx="20" fill="#192b38" stroke="#8ee3c1" stroke-opacity=".5"/><text x="245" y="327" fill="#e7f0ed" font-family="Arial,sans-serif" font-size="13">Tentang</text>
+  <g transform="translate(490 133)"><circle cx="112" cy="112" r="104" fill="#173a48" stroke="#48c99a" stroke-opacity=".7" stroke-width="5"/><circle cx="112" cy="83" r="37" fill="#8ee3c1"/><path d="M43 189q8-68 69-68t69 68" fill="#8ee3c1"/><circle cx="185" cy="38" r="17" fill="#93c5fd" fill-opacity=".8"/></g>
+  <rect x="69" y="394" width="663" height="1" fill="#ffffff" fill-opacity=".14"/><text x="69" y="426" fill="#91a3a8" font-family="Arial,sans-serif" font-size="12">Tentang  ·  Keahlian  ·  Proyek  ·  Kontak</text>
+</svg>

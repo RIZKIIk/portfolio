@@ -7,9 +7,13 @@
 │   ├── admin*.css
 │   ├── index.html
 │   └── scripts/
-│       ├── features/project-list.js
+│       ├── features/
+│       │   ├── authentication.js
+│       │   ├── project-list.js
+│       │   └── site-settings.js
 │       └── services/
 │           ├── admin-repository.js
+│           ├── file-validation.js
 │           └── image-processing.js
 ├── cv/
 │   ├── cv.css
@@ -18,16 +22,19 @@
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DEVELOPMENT.md
-│   └── PROJECT-STRUCTURE.md
+│   ├── PROJECT-STRUCTURE.md
+│   └── QA-REPORT.md
 ├── media/
-│   ├── projects/
-│   └── [local images and video]
+│   ├── project-previews/
+│   └── [local profile, background, sharing, and icon images]
 ├── scripts/
 │   ├── components/
 │   ├── core/
 │   ├── features/
 │   └── services/
 ├── index.html
+├── tests/
+│   └── quality.test.mjs
 ├── motion.css
 ├── portfolio-config.js
 ├── script.js
@@ -55,12 +62,18 @@
   client construction.
 - `scripts/services/portfolio-repository.js`: published project and site
   setting queries shared by the portfolio and CV.
-- `admin/admin.js`: admin authentication and dashboard UI coordination.
+- `admin/admin.js`: admin bootstrap and project form coordination.
+- `admin/scripts/features/authentication.js`: login, session, recovery, and
+  password controls.
+- `admin/scripts/features/site-settings.js`: site asset preview, upload, and
+  settings persistence.
 - `admin/scripts/features/project-list.js`: filters and safely renders the
   admin project list.
 - `admin/scripts/services/admin-repository.js`: admin project/settings and
   Storage operations.
-- `admin/scripts/services/image-processing.js`: validates, crops, and converts
+- `admin/scripts/services/file-validation.js`: checks image/video MIME,
+  extension, size, and the MP4 container signature in the browser.
+- `admin/scripts/services/image-processing.js`: decodes, crops, and converts
   uploaded images to WebP.
 - `cv/cv.js`: CV theme, print, reveal, and remote-content initialization.
 
@@ -70,5 +83,8 @@ The admin page loads its base stylesheet followed by feature additions for
 overrides, recovery forms, upload controls, and site settings. The small
 `admin-polish.css` stylesheet supplies the unprefixed line-clamp enhancement
 alongside the base prefixed rule. `motion.css` is shared by the portfolio, CV,
-and admin. Local fallback media is kept under `media/`; do not remove an asset
-until all markup and script references have been checked.
+and admin. Local fallback media is kept under `media/`, including a profile
+portrait and project preview illustrations. There is no committed local MP4;
+the video background control is available only after a remote video is
+configured. Check markup, CSS, module, and runtime path references before
+removing an asset.

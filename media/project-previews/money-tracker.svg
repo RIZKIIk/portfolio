@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Pratinjau aplikasi pencatat keuangan</title>
+  <desc id="desc">Dasbor dengan ringkasan saldo dan grafik pemasukan bulanan.</desc>
+  <defs><linearGradient id="backdrop" x2="1" y2="1"><stop stop-color="#0c1820"/><stop offset="1" stop-color="#19352f"/></linearGradient></defs>
+  <rect width="800" height="500" fill="url(#backdrop)"/>
+  <rect x="31" y="30" width="738" height="440" rx="22" fill="#0b1218" stroke="#ffffff" stroke-opacity=".14"/>
+  <circle cx="57" cy="56" r="6" fill="#fb7185"/><circle cx="78" cy="56" r="6" fill="#fbbf24"/><circle cx="99" cy="56" r="6" fill="#34d399"/>
+  <rect x="57" y="103" width="184" height="334" rx="16" fill="#111e24"/>
+  <circle cx="88" cy="139" r="17" fill="#48c99a"/><path d="M80 140h16m-8-8v16" stroke="#07111a" stroke-width="3"/>
+  <text x="116" y="144" fill="#f3f7f6" font-family="Arial,sans-serif" font-size="16" font-weight="700">SakuTracker</text>
+  <rect x="76" y="184" width="145" height="36" rx="10" fill="#18332d"/><text x="94" y="207" fill="#8ee3c1" font-family="Arial,sans-serif" font-size="13">Ringkasan</text>
+  <text x="94" y="263" fill="#91a3a8" font-family="Arial,sans-serif" font-size="13">Transaksi</text><text x="94" y="306" fill="#91a3a8" font-family="Arial,sans-serif" font-size="13">Laporan</text>
+  <text x="272" y="125" fill="#91a3a8" font-family="Arial,sans-serif" font-size="13">SALDO SAAT INI</text>
+  <text x="272" y="169" fill="#f3f7f6" font-family="Arial,sans-serif" font-size="34" font-weight="700">Rp 4.250.000</text>
+  <rect x="272" y="193" width="220" height="94" rx="14" fill="#143029"/><text x="291" y="221" fill="#91a3a8" font-family="Arial,sans-serif" font-size="12">PEMASUKAN BULAN INI</text><text x="291" y="260" fill="#8ee3c1" font-family="Arial,sans-serif" font-size="24" font-weight="700">+ Rp 2.800.000</text>
+  <rect x="508" y="193" width="220" height="94" rx="14" fill="#2a2024"/><text x="527" y="221" fill="#91a3a8" font-family="Arial,sans-serif" font-size="12">PENGELUARAN</text><text x="527" y="260" fill="#fda4af" font-family="Arial,sans-serif" font-size="24" font-weight="700">− Rp 1.350.000</text>
+  <rect x="272" y="307" width="456" height="112" rx="14" fill="#111e24"/><text x="292" y="334" fill="#c1cece" font-family="Arial,sans-serif" font-size="13" font-weight="700">Arus kas bulanan</text>
+  <path d="M300 390h400" stroke="#ffffff" stroke-opacity=".1"/><path d="M314 381 364 362l52 13 56-36 54 19 53-29 57 14" fill="none" stroke="#48c99a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#8ee3c1"><circle cx="314" cy="381" r="4"/><circle cx="364" cy="362" r="4"/><circle cx="416" cy="375" r="4"/><circle cx="472" cy="339" r="4"/><circle cx="526" cy="358" r="4"/><circle cx="579" cy="329" r="4"/><circle cx="636" cy="343" r="4"/></g>
+</svg>

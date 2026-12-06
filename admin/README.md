@@ -148,8 +148,8 @@ Setelah login, klik **Import project lama** untuk memasukkan tiga project yang s
 
 Fitur dashboard yang tersedia:
 
-- **Upload thumbnail proyek**: pilih JPG, PNG, atau WebP lalu atur zoom dan posisi crop rasio 16:10 sesuai pratinjau kartu. File sumber maksimal 10 MB dan hasil crop dikonversi ke WebP (maksimal 3 MB) sebelum diunggah. URL HTTPS tetap tersedia sebagai alternatif.
-- **Konfigurasi website**: panel Identitas Visual mengatur foto profil, gambar latar, dan video latar. Foto profil ikut diperbarui di halaman CV; saat upload, atur zoom dan posisi crop persegi melalui pratinjau. Sumber gambar maksimal 10 MB, dikecilkan dan dikonversi ke WebP (maksimal 3 MB). Video MP4 maksimal 50 MB. Aset juga dapat memakai URL HTTPS. Pengaturan disimpan pada tabel `site_settings` dari SQL langkah 1.
+- **Upload thumbnail proyek**: pilih JPG, PNG, atau WebP lalu atur zoom dan posisi crop rasio 16:10 sesuai pratinjau kartu. Browser memeriksa kecocokan MIME dan ekstensi, batas sumber 10 MB, lalu mendekode gambar. Hasil crop dikonversi ke WebP (maksimal 3 MB) sebelum diunggah. URL HTTPS tetap tersedia sebagai alternatif.
+- **Konfigurasi website**: panel Identitas Visual mengatur foto profil, gambar latar, dan video latar. Foto profil ikut diperbarui di halaman CV; saat upload, atur zoom dan posisi crop persegi melalui pratinjau. Sumber gambar JPG, PNG, atau WebP maksimal 10 MB, didekode, dikecilkan, dan dikonversi ke WebP (maksimal 3 MB). Video harus bertipe MP4, berekstensi `.mp4`, memiliki signature `ftyp`, dan berukuran maksimal 50 MB. Aset juga dapat memakai URL HTTPS. Pengaturan disimpan pada tabel `site_settings` dari SQL langkah 1.
 
 - **Ubah password**: buka panel di header, masukkan password baru minimal 8 karakter, lalu konfirmasi.
 - **Cari proyek**: cari berdasarkan nama atau teknologi.
@@ -172,3 +172,9 @@ http://localhost:5500/portfolio/admin/
 Link email yang dibuat dari file lokal akan diarahkan ke halaman Vercel agar tidak menghasilkan link `file://` yang tidak bisa dibuka dari email.
 
 Jika belum dikonfigurasi, portfolio tetap memakai project statis yang sudah ada.
+
+Pemeriksaan MIME, ekstensi, ukuran, signature, dan decode dilakukan di browser
+untuk memberi umpan balik awal. Itu bukan batas keamanan server. Batasi ukuran
+dan tipe yang diterima lewat konfigurasi bucket serta RLS/Storage policy;
+jangan menganggap metadata file dari browser sebagai bukti isi file yang
+tepercaya.

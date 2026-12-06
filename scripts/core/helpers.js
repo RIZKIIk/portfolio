@@ -24,7 +24,19 @@ export function safeHttpUrl(value) {
 
     try {
         const url = new URL(value, window.location.href);
-        return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+        return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
+            ? url.href
+            : '';
+    } catch {
+        return '';
+    }
+}
+
+export function safeHttpsUrl(value) {
+    const safeUrl = safeHttpUrl(value);
+    if (!safeUrl) return '';
+    try {
+        return new URL(safeUrl).protocol === 'https:' ? safeUrl : '';
     } catch {
         return '';
     }

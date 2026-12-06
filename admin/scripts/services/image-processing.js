@@ -1,18 +1,17 @@
-const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+import { validateImageFile } from './file-validation.js';
 
 async function decodeImage(file, maxSourceImageBytes, messages) {
-    if (!ACCEPTED_IMAGE_TYPES.has(file.type)) {
-        throw new Error('Pilih gambar JPG, PNG, atau WebP.');
-    }
-    if (file.size > maxSourceImageBytes) {
-        const maxSizeInMegabytes = maxSourceImageBytes / (1024 * 1024);
-        throw new Error(`Ukuran gambar maksimal ${maxSizeInMegabytes} MB.`);
-    }
+    validateImageFile(file, maxSourceImageBytes);
     if (!('createImageBitmap' in window)) {
         throw new Error(messages.unsupported);
     }
 
-    const bitmap = await createImageBitmap(file);
+    let bitmap;
+    try {
+        bitmap = await createImageBitmap(file);
+    } catch {
+        throw new Error('File gambar rusak atau tidak dapat dibaca.');
+    }
     if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 40000000) {
         bitmap.close();
         throw new Error(messages.dimensions);

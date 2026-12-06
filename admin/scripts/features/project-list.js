@@ -6,12 +6,14 @@
  * @param {string} statusFilter Selected publication filter.
  * @returns {Array<object>} Matching project records.
  */
-export function filterProjects(projects, searchText, statusFilter) {
-    const query = searchText.trim().toLowerCase();
-    return projects.filter((project) => {
+export function filterProjects(projects = [], searchText = '', statusFilter = 'all') {
+    const query = String(searchText || '').trim().toLowerCase();
+    const records = Array.isArray(projects) ? projects : [];
+    return records.filter((project) => {
+        const techStack = Array.isArray(project.tech_stack) ? project.tech_stack : [];
         const matchesQuery = !query
             || String(project.title || '').toLowerCase().includes(query)
-            || (project.tech_stack || []).some((tag) => String(tag).toLowerCase().includes(query));
+            || techStack.some((tag) => String(tag).toLowerCase().includes(query));
         const matchesStatus = statusFilter === 'all'
             || (statusFilter === 'published' ? project.published : !project.published);
         return matchesQuery && matchesStatus;
@@ -23,13 +25,13 @@ export function filterProjects(projects, searchText, statusFilter) {
  *
  * @param {HTMLElement} projectList List container.
  * @param {Array<object>} projects Project records to display.
- * @param {(value: string) => string} normalizeHttpUrl HTTPS URL validator.
+ * @param {(value: string) => string} normalizeHttpsUrl HTTPS URL validator.
  */
-export function renderProjectList(projectList, projects, normalizeHttpUrl) {
+export function renderProjectList(projectList, projects, normalizeHttpsUrl) {
     if (!projects.length) {
         const emptyState = document.createElement('p');
         emptyState.className = 'empty-state';
-        emptyState.textContent = 'Belum ada project. Tambahkan project pertama Anda.';
+        emptyState.textContent = 'Belum ada proyek. Tambahkan proyek pertama Anda.';
         projectList.replaceChildren(emptyState);
         return;
     }
@@ -44,7 +46,7 @@ export function renderProjectList(projectList, projects, normalizeHttpUrl) {
         image.alt = '';
         image.loading = 'lazy';
         image.referrerPolicy = 'no-referrer';
-        image.src = normalizeHttpUrl(project.image_url) || '../media/project-previews/portfolio.svg';
+        image.src = normalizeHttpsUrl(project.image_url) || '../media/project-previews/portfolio.svg';
         image.addEventListener('error', () => {
             image.src = '../media/project-previews/portfolio.svg';
         }, { once: true });
@@ -56,7 +58,7 @@ export function renderProjectList(projectList, projects, normalizeHttpUrl) {
         description.textContent = project.description || '';
         const chips = document.createElement('div');
         chips.className = 'chips';
-        (project.tech_stack || []).slice(0, 12).forEach((tag) => {
+        (Array.isArray(project.tech_stack) ? project.tech_stack : []).slice(0, 12).forEach((tag) => {
             const chip = document.createElement('span');
             chip.textContent = tag;
             chips.appendChild(chip);
@@ -73,11 +75,13 @@ export function renderProjectList(projectList, projects, normalizeHttpUrl) {
         editButton.className = 'text-button';
         editButton.dataset.edit = String(project.id);
         editButton.type = 'button';
+        editButton.setAttribute('aria-label', `Ubah proyek ${project.title || 'tanpa nama'}`);
         editButton.textContent = 'Ubah';
         const deleteButton = document.createElement('button');
         deleteButton.className = 'danger-button';
         deleteButton.dataset.delete = String(project.id);
         deleteButton.type = 'button';
+        deleteButton.setAttribute('aria-label', `Hapus proyek ${project.title || 'tanpa nama'}`);
         deleteButton.textContent = 'Hapus';
         actions.append(status, editButton, deleteButton);
         item.append(main, actions);
